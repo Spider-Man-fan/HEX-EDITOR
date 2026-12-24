@@ -33,12 +33,13 @@ function render(){
 }
 function select(index){if(index>=bytes.length)return;selected=index;editNibble=0;document.querySelectorAll(".byte-cell.selected,.selected-ascii").forEach(e=>e.classList.remove("selected","selected-ascii"));const cell=document.querySelector(`.byte-cell[data-offset="${index}"]`);if(cell)cell.classList.add("selected");const row=Math.floor(index/16),char=content.children[row]?.querySelector(".ascii-cell")?.children[index%16];if(char)char.className="selected-ascii";updateInspector();updateStatus()}
 function updateInspector(){const b=bytes[selected]??0;document.querySelector("#offsetValue").textContent="0x"+selected.toString(16).toUpperCase().padStart(8,"0");document.querySelector("#hexValue").textContent=hex(b);document.querySelector("#decimalValue").textContent=b;document.querySelector("#binaryValue").textContent=b.toString(2).padStart(8,"0");document.querySelector("#asciiValue").textContent=printable(b);document.querySelector("#rangeProgress").style.width=(bytes.length>1?selected/(bytes.length-1)*100:0)+"%"}
-function updateStatus(){document.querySelector("#sizeStatus").textContent=bytes.length.toLocaleString()+" byte"+(bytes.length===1?"":"s");document.querySelector("#rangeEnd").textContent=bytes.length-1;document.querySelector("#positionStatus").textContent=`Ln ${Math.floor(selected/16)+1}, Col ${selected%16+1}`;document.querySelector("#undoButton").disabled=!undo.length;document.querySelector("#redoButton").disabled=!redo.length}
+function updateStatus(){document.querySelector("#sizeStatus").textContent=bytes.length.toLocaleString()+" byte"+(bytes.length===1?"":"s");document.querySelector("#rangeEnd").textContent=bytes.length-1;document.querySelector("#positionStatus").textContent=`Ln ${Math.floor(selected/16)+1}, Col ${selected%16+1}`;document.querySelector("#undoButton").disabled=!undo.length;document.querySelector("#redoButton").disabled=!redo.length;document.querySelector("#clearByteButton").disabled=bytes.length===0}
 function dirty(value){document.querySelectorAll("#sidebarDirty,#tabDirty").forEach(e=>e.classList.toggle("visible",value))}
 function updateModified(index){if(bytes[index]===originalBytes[index])modified.delete(index);else modified.add(index);dirty(modified.size>0)}
 function setByte(index,value){const old=bytes[index];if(old===value)return;undo.push({index,old,new:value});redo=[];bytes[index]=value;updateModified(index)}
 function changeByte(){const value=prompt("Enter a two-digit hex byte:",hex(bytes[selected]));if(value===null)return;const input=value.trim();if(!/^[0-9a-f]{1,2}$/i.test(input)){window.alert("Enter a hexadecimal value from 00 to FF.");return}setByte(selected,parseInt(input,16));editNibble=0;render();select(selected)}
 function editHexDigit(digit){const old=bytes[selected],value=editNibble===0?(digit<<4)|(old&0x0f):(old&0xf0)|digit;setByte(selected,value);editNibble++;render();updateInspector();if(editNibble===2){editNibble=0;if(selected<bytes.length-1)select(selected+1)}}
+function clearSelectedByte(){if(selected<0||selected>=bytes.length)return;setByte(selected,0);editNibble=0;render();select(selected)}
 function undoChange(){const c=undo.pop();if(!c)return;redo.push(c);bytes[c.index]=c.old;updateModified(c.index);selected=c.index;render();select(selected)}
 function redoChange(){const c=redo.pop();if(!c)return;undo.push(c);bytes[c.index]=c.new;updateModified(c.index);selected=c.index;render();select(selected)}
 let searchOffsets=[];
@@ -89,9 +90,10 @@ document.addEventListener("keydown",e=>{
   else if(e.key==="ArrowUp"){e.preventDefault();select(Math.max(selected-16,0))}
   else if(e.key==="ArrowRight"){e.preventDefault();select(Math.min(selected+1,bytes.length-1))}
   else if(e.key==="ArrowLeft"){e.preventDefault();select(Math.max(selected-1,0))}
+  else if(e.key==="Delete"||e.key==="Backspace"){e.preventDefault();clearSelectedByte()}
   else if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&/^[0-9a-f]$/i.test(e.key)){e.preventDefault();editHexDigit(parseInt(e.key,16))}
 });
-document.querySelector("#undoButton").addEventListener("click",undoChange);document.querySelector("#redoButton").addEventListener("click",redoChange);
+document.querySelector("#undoButton").addEventListener("click",undoChange);document.querySelector("#redoButton").addEventListener("click",redoChange);document.querySelector("#clearByteButton").addEventListener("click",clearSelectedByte);
 document.querySelector("#toggleSidebar").addEventListener("click",()=>document.querySelector("#app").classList.toggle("sidebar-collapsed"));
 document.querySelectorAll("#openButton,#openSidebarButton").forEach(b=>b.addEventListener("click",()=>fileInput.click()));
 async function loadFile(file){

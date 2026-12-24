@@ -62,6 +62,9 @@
         <button class="tool-button" id="redoButton" title="Redo" disabled>
           <svg viewBox="0 0 24 24"><path d="m15 7 5 5-5 5m5-5h-9a6 6 0 0 0-6 6"/></svg>
         </button>
+        <button class="tool-button" id="clearByteButton" title="Clear selected byte to 00" aria-label="Clear selected byte to 00" disabled>
+          <svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6m4-6v6M5 7l1 14h12l1-14M9 7V4h6v3"/></svg>
+        </button>
         <span class="divider"></span>
         <label class="search">
           <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/></svg>
@@ -116,6 +119,7 @@
       <span class="ready"><i></i>Ready</span>
       <span>UTF-8</span>
       <span id="sizeStatus">256 bytes</span>
+      <span class="edit-hint">Click a byte · type hex to edit · Delete clears to 00</span>
       <span id="positionStatus">Ln 1, Col 1</span>
     </footer>
   </main>
