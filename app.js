@@ -54,7 +54,43 @@ document.addEventListener("keydown",e=>{
 document.querySelector("#undoButton").addEventListener("click",undoChange);document.querySelector("#redoButton").addEventListener("click",redoChange);
 document.querySelector("#toggleSidebar").addEventListener("click",()=>document.querySelector("#app").classList.toggle("sidebar-collapsed"));
 document.querySelectorAll("#openButton,#openSidebarButton").forEach(b=>b.addEventListener("click",()=>fileInput.click()));
-fileInput.addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;bytes=new Uint8Array(await f.arrayBuffer());selected=0;modified.clear();undo=[];redo=[];fileName=f.name;document.querySelector("#sidebarName").textContent=fileName;document.querySelector("#tabName").textContent=fileName;dirty(false);render();select(0)});
+async function loadFile(file){
+  try{
+    bytes=new Uint8Array(await file.arrayBuffer());
+    selected=0;modified.clear();undo=[];redo=[];fileName=file.name;
+    document.querySelector("#sidebarName").textContent=fileName;
+    document.querySelector("#tabName").textContent=fileName;
+    dirty(false);render();
+    if(bytes.length)select(0);else updateInspector();
+  }catch(error){
+    console.error("Could not read the selected file.",error);
+    window.alert(`Could not read "${file.name}". Please try another file.`);
+  }
+}
+fileInput.addEventListener("change",async e=>{const file=e.target.files[0];if(file)await loadFile(file);fileInput.value=""});
+let dragDepth=0;
+function hasDraggedFiles(transfer){return Array.from(transfer?.types??[]).includes("Files")||(transfer?.files?.length??0)>0}
+document.addEventListener("dragenter",event=>{
+  if(!hasDraggedFiles(event.dataTransfer))return;
+  event.preventDefault();dragDepth++;document.querySelector("#app").classList.add("drag-over");
+  document.querySelector("#dropOverlay").setAttribute("aria-hidden","false");
+});
+document.addEventListener("dragover",event=>{
+  if(hasDraggedFiles(event.dataTransfer)){event.preventDefault();event.dataTransfer.dropEffect="copy"}
+});
+document.addEventListener("dragleave",event=>{
+  if(!hasDraggedFiles(event.dataTransfer))return;
+  dragDepth=Math.max(0,dragDepth-1);
+  if(dragDepth===0){document.querySelector("#app").classList.remove("drag-over");document.querySelector("#dropOverlay").setAttribute("aria-hidden","true")}
+});
+document.addEventListener("drop",async event=>{
+  if(!hasDraggedFiles(event.dataTransfer))return;
+  event.preventDefault();dragDepth=0;
+  document.querySelector("#app").classList.remove("drag-over");
+  document.querySelector("#dropOverlay").setAttribute("aria-hidden","true");
+  const file=event.dataTransfer.files[0];
+  if(file)await loadFile(file);
+});
 function download(){const blob=new Blob([bytes],{type:"application/octet-stream"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=fileName;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);modified.clear();dirty(false);render()}
 document.querySelector("#downloadButton").addEventListener("click",download);document.querySelector("#saveButton").addEventListener("click",download);
 

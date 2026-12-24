@@ -7,7 +7,7 @@
 html,body { width:100%; height:100%; margin:0; overflow:hidden; background:var(--bg); color:var(--text); font-family:Inter,Segoe UI,sans-serif; font-size:13px; }
 button,input { font:inherit; }
 button { color:inherit; }
-.app { width:100vw; height:100vh; display:grid; grid-template-columns:var(--sidebar) minmax(0,1fr); grid-template-rows:44px minmax(0,1fr) 24px; }
+.app { position:relative; width:100vw; height:100vh; display:grid; grid-template-columns:var(--sidebar) minmax(0,1fr); grid-template-rows:44px minmax(0,1fr) 24px; }
 .topbar { grid-column:1/-1; display:flex; align-items:center; height:44px; padding:0 11px; border-bottom:1px solid var(--line); background:#10141a; }
 .icon-button,.tool-button { width:32px; height:32px; border:0; border-radius:5px; background:transparent; display:grid; place-items:center; color:#929dac; cursor:pointer; }
 .icon-button:hover,.tool-button:hover:not(:disabled) { background:#202632; color:var(--text); }
@@ -106,5 +106,37 @@ button { color:inherit; }
 #positionStatus { margin-left:auto; }
 .app.sidebar-collapsed { grid-template-columns:0 minmax(0,1fr); }
 .app.sidebar-collapsed .sidebar { margin-left:-230px; overflow:hidden; }
+.drop-overlay {
+  position:fixed;
+  z-index:50;
+  inset:44px 0 24px;
+  display:none;
+  place-items:center;
+  border:2px dashed #9b8cff;
+  background:#0d1016e8;
+  pointer-events:none;
+}
+.app.drag-over .drop-overlay { display:grid; }
+.drop-message {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:9px;
+  color:#aeb8c8;
+}
+.drop-message strong { color:#f0f2f7; font-size:16px; }
+.drop-message>span:last-child { color:#8792a3; font-size:12px; }
+.drop-icon {
+  width:42px;
+  height:42px;
+  display:grid;
+  place-items:center;
+  margin-bottom:3px;
+  border:1px solid #6d5bdd;
+  border-radius:12px;
+  background:#806cff24;
+  color:#a99cff;
+  font-size:26px;
+}
 @media(max-width:900px){ :root{--sidebar:190px}.workspace{grid-template-columns:minmax(420px,1fr) 200px}.search{width:220px} }
 @media(max-width:700px){ .app{grid-template-columns:0 minmax(0,1fr)}.sidebar{margin-left:-230px}.inspector{display:none}.workspace{grid-template-columns:minmax(420px,1fr)}.search{width:180px}.search kbd{display:none} }
