@@ -57,4 +57,10 @@ document.querySelectorAll("#openButton,#openSidebarButton").forEach(b=>b.addEven
 fileInput.addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;bytes=new Uint8Array(await f.arrayBuffer());selected=0;modified.clear();undo=[];redo=[];fileName=f.name;document.querySelector("#sidebarName").textContent=fileName;document.querySelector("#tabName").textContent=fileName;dirty(false);render();select(0)});
 function download(){const blob=new Blob([bytes],{type:"application/octet-stream"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=fileName;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);modified.clear();dirty(false);render()}
 document.querySelector("#downloadButton").addEventListener("click",download);document.querySelector("#saveButton").addEventListener("click",download);
+
+if (!window.location.hash) {
+  window.history.replaceState(null, "", "#Hexeditor/hexLEDITOR");
+}
+document.title = "Hexeditory.org - Free Hex Editor";
+
 render();select(0);
