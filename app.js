@@ -1,0 +1,60 @@
+const demo = new Uint8Array([
+  0x49,0x48,0x44,0x52,0,0x1A,0,0,0x4D,0x79,0x20,0x48,0x65,0x78,0x20,0x46,
+  0x69,0x6C,0x65,0,1,2,3,4,5,6,7,8,9,10,11,12,
+  0xDE,0xAD,0xBE,0xEF,0x50,0x52,0x4F,0x4A,0x45,0x43,0x54,0,0x53,0x54,0x55,0x44,
+  0x49,0x4F,0x20,0x32,0x30,0x32,0x36,0xFF,0xFE,0xFD,0xFC,0x1F,0x8B,8,0,
+  0,0,0,0,3,0xED,0xC1,0x31,10,0x80,0x20,12,0x45,0x2A,0x80,
+  0x48,0x65,0x78,0x20,0x45,0x64,0x69,0x74,0x6F,0x72,0x20,0x44,0x61,0x74,0x61,
+  0,0x42,0x49,0x4E,0x41,0x52,0x59,0,0,0,0x10,0x20,0x30,0x40,
+  0x50,0x60,0x70,0x80,0x90,0xA0,0xB0,0xC0,0xD0,0xE0,0xF0,0x13,
+  0x37,0,0xFF,0x41,0x42,0x43,0x44,0x45,0x46,0x47,0x48,0x49,0x4A,0x4B,0x4C,0x4D
+]);
+let bytes=demo.slice(),selected=0,modified=new Set(),undo=[],redo=[],fileName="untitled.bin";
+const heading=document.querySelector("#hexHeading"),content=document.querySelector("#hexContent"),fileInput=document.querySelector("#fileInput");
+for(let i=0;i<16;i++){const s=document.createElement("span");s.textContent=i.toString(16).toUpperCase().padStart(2,"0");heading.appendChild(s)}
+const hex=n=>n.toString(16).toUpperCase().padStart(2,"0");
+const printable=n=>n>=32&&n<=126?String.fromCharCode(n):".";
+function render(){
+  content.replaceChildren();
+  for(let row=0;row<Math.ceil(bytes.length/16);row++){
+    const start=row*16,el=document.createElement("div");el.className="hex-row";
+    const offset=document.createElement("div");offset.className="offset-cell";offset.textContent=start.toString(16).toUpperCase().padStart(8,"0");
+    const grid=document.createElement("div");grid.className="byte-grid";
+    for(let col=0;col<16;col++){
+      const index=start+col,cell=document.createElement("button");cell.className="byte-cell";cell.dataset.offset=index;
+      if(index<bytes.length){cell.textContent=hex(bytes[index]);if(index===selected)cell.classList.add("selected");if(modified.has(index))cell.classList.add("modified");cell.addEventListener("click",()=>select(index))}
+      grid.appendChild(cell);
+    }
+    const ascii=document.createElement("div");ascii.className="ascii-cell";
+    for(let col=0;col<16&&start+col<bytes.length;col++){const i=start+col,s=document.createElement("span");s.textContent=printable(bytes[i]);if(i===selected)s.className="selected-ascii";ascii.appendChild(s)}
+    el.append(offset,grid,ascii);content.appendChild(el);
+  }
+  updateStatus();updateSearch();
+}
+function select(index){if(index>=bytes.length)return;selected=index;document.querySelectorAll(".byte-cell.selected,.selected-ascii").forEach(e=>e.classList.remove("selected","selected-ascii"));const cell=document.querySelector(`.byte-cell[data-offset="${index}"]`);if(cell)cell.classList.add("selected");const row=Math.floor(index/16),char=content.children[row]?.querySelector(".ascii-cell")?.children[index%16];if(char)char.className="selected-ascii";updateInspector();updateStatus()}
+function updateInspector(){const b=bytes[selected]??0;document.querySelector("#offsetValue").textContent="0x"+selected.toString(16).toUpperCase().padStart(8,"0");document.querySelector("#hexValue").textContent=hex(b);document.querySelector("#decimalValue").textContent=b;document.querySelector("#binaryValue").textContent=b.toString(2).padStart(8,"0");document.querySelector("#asciiValue").textContent=printable(b);document.querySelector("#rangeProgress").style.width=(bytes.length>1?selected/(bytes.length-1)*100:0)+"%"}
+function updateStatus(){document.querySelector("#sizeStatus").textContent=bytes.length.toLocaleString()+" byte"+(bytes.length===1?"":"s");document.querySelector("#rangeEnd").textContent=bytes.length-1;document.querySelector("#positionStatus").textContent=`Ln ${Math.floor(selected/16)+1}, Col ${selected%16+1}`;document.querySelector("#undoButton").disabled=!undo.length;document.querySelector("#redoButton").disabled=!redo.length}
+function dirty(value){document.querySelectorAll("#sidebarDirty,#tabDirty").forEach(e=>e.classList.toggle("visible",value))}
+function changeByte(){const old=bytes[selected];const value=prompt("Enter a two-digit hex byte:",hex(old));if(!value)return;const n=parseInt(value.trim(),16);if(Number.isNaN(n)||n<0||n>255)return;undo.push({index:selected,old,new:n});redo=[];bytes[selected]=n;modified.add(selected);dirty(true);render();select(selected)}
+function undoChange(){const c=undo.pop();if(!c)return;redo.push(c);bytes[c.index]=c.old;selected=c.index;modified.delete(c.index);dirty(modified.size>0);render();select(selected)}
+function redoChange(){const c=redo.pop();if(!c)return;undo.push(c);bytes[c.index]=c.new;selected=c.index;modified.add(c.index);dirty(true);render();select(selected)}
+function updateSearch(){document.querySelectorAll(".byte-cell.search-match").forEach(e=>e.classList.remove("search-match"));const q=document.querySelector("#searchInput").value.trim().toLowerCase();if(!q)return;const hexSearch=/^[0-9a-f]{2}$/i.test(q);for(let i=0;i<bytes.length;i++){if((hexSearch&&hex(bytes[i]).toLowerCase()===q)||(!hexSearch&&printable(bytes[i]).toLowerCase().includes(q)))document.querySelector(`.byte-cell[data-offset="${i}"]`)?.classList.add("search-match")}}
+document.querySelector("#searchInput").addEventListener("input",updateSearch);
+document.querySelector("#searchInput").addEventListener("keydown",e=>{if(e.key==="Enter"){const m=[...document.querySelectorAll(".byte-cell.search-match")];if(m.length){const n=m.find(x=>+x.dataset.offset>selected)||m[0];select(+n.dataset.offset)}}});
+content.addEventListener("dblclick",e=>{if(e.target.classList.contains("byte-cell"))changeByte()});
+document.addEventListener("keydown",e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key.toLower()=="f"){e.preventDefault();document.querySelector("#searchInput").focus();return}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLower()=="z"){e.preventDefault();e.shiftKey?redoChange():undoChange();return}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLower()=="y"){e.preventDefault();redoChange();return}
+  if(e.key==="ArrowDown"){e.preventDefault();select(Math.min(selected+16,bytes.length-1))}
+  else if(e.key==="ArrowUp"){e.preventDefault();select(Math.max(selected-16,0))}
+  else if(e.key==="ArrowRight"){e.preventDefault();select(Math.min(selected+1,bytes.length-1))}
+  else if(e.key==="ArrowLeft"){e.preventDefault();select(Math.max(selected-1,0))}
+});
+document.querySelector("#undoButton").addEventListener("click",undoChange);document.querySelector("#redoButton").addEventListener("click",redoChange);
+document.querySelector("#toggleSidebar").addEventListener("click",()=>document.querySelector("#app").classList.toggle("sidebar-collapsed"));
+document.querySelectorAll("#openButton,#openSidebarButton").forEach(b=>b.addEventListener("click",()=>fileInput.click()));
+fileInput.addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;bytes=new Uint8Array(await f.arrayBuffer());selected=0;modified.clear();undo=[];redo=[];fileName=f.name;document.querySelector("#sidebarName").textContent=fileName;document.querySelector("#tabName").textContent=fileName;dirty(false);render();select(0)});
+function download(){const blob=new Blob([bytes],{type:"application/octet-stream"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=fileName;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);modified.clear();dirty(false);render()}
+document.querySelector("#downloadButton").addEventListener("click",download);document.querySelector("#saveButton").addEventListener("click",download);
+render();select(0);
