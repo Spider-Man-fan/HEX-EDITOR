@@ -16,6 +16,32 @@ button { color:inherit; }
 .brand b { color:#9e91ff; }
 .brand-icon { width:24px; height:24px; display:grid; place-items:center; border:1px solid #5847b9; border-radius:6px; background:linear-gradient(145deg,#7762ef,#40366e); color:white; font-family:monospace; font-size:12px; box-shadow:0 0 16px #806cff33; }
 .top-actions { margin-left:auto; display:flex; gap:2px; }
+.install-button {
+  height:32px;
+  display:flex;
+  align-items:center;
+  gap:7px;
+  margin-right:6px;
+  border:1px solid #6654cf;
+  border-radius:5px;
+  background:linear-gradient(180deg,#806cff,#6954d8);
+  color:white;
+  font-size:11px;
+  font-weight:700;
+  text-decoration:none;
+  padding:0 10px;
+  box-shadow:0 4px 14px #806cff22;
+}
+.install-button:hover { filter:brightness(1.08); }
+.install-button svg {
+  width:15px;
+  height:15px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.8;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
 .sidebar { grid-row:2; min-height:0; border-right:1px solid var(--line); background:#11151b; transition:margin 180ms; }
 .explorer-title { height:38px; display:flex; align-items:center; justify-content:space-between; padding:0 10px 0 16px; color:#8993a3; font-size:10px; font-weight:700; letter-spacing:1px; }
 .explorer-title button { border:0; background:transparent; color:#7f8998; font-size:18px; cursor:pointer; }
