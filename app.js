@@ -41,9 +41,44 @@ function changeByte(){const value=prompt("Enter a two-digit hex byte:",hex(bytes
 function editHexDigit(digit){const old=bytes[selected],value=editNibble===0?(digit<<4)|(old&0x0f):(old&0xf0)|digit;setByte(selected,value);editNibble++;render();updateInspector();if(editNibble===2){editNibble=0;if(selected<bytes.length-1)select(selected+1)}}
 function undoChange(){const c=undo.pop();if(!c)return;redo.push(c);bytes[c.index]=c.old;updateModified(c.index);selected=c.index;render();select(selected)}
 function redoChange(){const c=redo.pop();if(!c)return;undo.push(c);bytes[c.index]=c.new;updateModified(c.index);selected=c.index;render();select(selected)}
-function updateSearch(){document.querySelectorAll(".byte-cell.search-match").forEach(e=>e.classList.remove("search-match"));const q=document.querySelector("#searchInput").value.trim().toLowerCase();if(!q)return;const hexSearch=/^[0-9a-f]{2}$/i.test(q);for(let i=0;i<bytes.length;i++){if((hexSearch&&hex(bytes[i]).toLowerCase()===q)||(!hexSearch&&printable(bytes[i]).toLowerCase().includes(q)))document.querySelector(`.byte-cell[data-offset="${i}"]`)?.classList.add("search-match")}}
+let searchOffsets=[];
+function updateSearch(){
+  document.querySelectorAll(".byte-cell.search-match").forEach(cell=>cell.classList.remove("search-match"));
+  searchOffsets=[];
+  const query=document.querySelector("#searchInput").value.trim();
+  if(!query)return;
+  const spacedHex=/^(?:0x)?[0-9a-f]{2}(?:\s+(?:0x)?[0-9a-f]{2})*$/i.test(query);
+  const compactHex=/^0x(?:[0-9a-f]{2})+$/i.test(query);
+  const singleHex=/^[0-9a-f]{2}$/i.test(query);
+  const hexSearch=spacedHex||compactHex||singleHex;
+  let pattern;
+  if(spacedHex||compactHex){
+    const compact=query.replace(/0x/gi,"").replace(/\s/g,"");
+    if(!/^(?:[0-9a-f]{2})+$/i.test(compact))return;
+    pattern=compact.match(/.{2}/g).map(pair=>parseInt(pair,16));
+  }else if(singleHex){
+    pattern=[parseInt(query,16)];
+  }else{
+    pattern=Array.from(new TextEncoder().encode(query));
+  }
+  if(!pattern.length||pattern.length>bytes.length)return;
+  const fold=value=>value>=65&&value<=90?value+32:value;
+  for(let start=0;start<=bytes.length-pattern.length;start++){
+    let matches=true;
+    for(let offset=0;offset<pattern.length;offset++){
+      const equal=hexSearch
+        ?bytes[start+offset]===pattern[offset]
+        :fold(bytes[start+offset])===fold(pattern[offset]);
+      if(!equal){matches=false;break}
+    }
+    if(!matches)continue;
+    searchOffsets.push(start);
+    for(let offset=0;offset<pattern.length;offset++)
+      document.querySelector(`.byte-cell[data-offset="${start+offset}"]`)?.classList.add("search-match");
+  }
+}
 document.querySelector("#searchInput").addEventListener("input",updateSearch);
-document.querySelector("#searchInput").addEventListener("keydown",e=>{if(e.key==="Enter"){const m=[...document.querySelectorAll(".byte-cell.search-match")];if(m.length){const n=m.find(x=>+x.dataset.offset>selected)||m[0];select(+n.dataset.offset)}}});
+document.querySelector("#searchInput").addEventListener("keydown",e=>{if(e.key==="Enter"&&searchOffsets.length){const next=searchOffsets.find(offset=>offset>selected)??searchOffsets[0];select(next)}});
 content.addEventListener("dblclick",e=>{if(e.target.classList.contains("byte-cell"))changeByte()});
 document.addEventListener("keydown",e=>{
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="f"){e.preventDefault();document.querySelector("#searchInput").focus();return}
